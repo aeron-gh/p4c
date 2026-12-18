@@ -368,10 +368,16 @@ bool P4ParserDriver::parse(AbstractP4Lexer &lexer, std::string_view sourceFile,
 /* static */ const IR::P4Program *P4ParserDriver::parse(std::istream &in,
                                                         std::string_view sourceFile,
                                                         unsigned sourceLine /* = 1 */) {
+    P4Lexer lexer(in);
+    return parseProgram(lexer, sourceFile, sourceLine);
+}
+
+/* static */ const IR::P4Program *P4ParserDriver::parseProgram(AbstractP4Lexer &lexer,
+                                                               std::string_view sourceFile,
+                                                               unsigned sourceLine /* = 1 */) {
     LOG1("Parsing P4-16 program " << sourceFile);
 
     P4ParserDriver driver;
-    P4Lexer lexer(in);
     if (!driver.parse(lexer, sourceFile, sourceLine)) return nullptr;
     IR::P4Program *rv = driver.result->to<IR::P4Program>();
     BUG_CHECK(rv, "parse result is not a program?");

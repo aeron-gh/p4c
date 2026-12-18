@@ -108,6 +108,13 @@ class P4ParserDriver final : public AbstractParserDriver {
     static const IR::P4Program *parse(FILE *in, std::string_view sourceFile,
                                       unsigned sourceLine = 1);
 
+    /// Like parse(), but takes the tokens from the caller's lexer.
+    static const IR::P4Program *parseProgram(AbstractP4Lexer &lexer, std::string_view sourceFile,
+                                             unsigned sourceLine = 1);
+
+    /// What the declarations parsed so far say about @name at this point of the program.
+    SymbolKind lookupIdentifier(cstring name);
+
     struct ParseResult {
         const IR::P4Program *program = nullptr;
         std::vector<Util::Comment> comments;
@@ -210,7 +217,6 @@ class P4ParserDriver final : public AbstractParserDriver {
         return rv;
     }
 
-    SymbolKind lookupIdentifier(cstring name);
     void startAbsolutePath();
     void relativePathFromLastSymbol();
     void clearPath();

@@ -191,6 +191,22 @@ TEST_P(P4FmtPreprocessor, PragmaAndDirectiveLines) {
     // ToP4 prints this annotation as @size(N), so the file comes back unchanged.
     const std::string pragma = "@pragma size N\nconst bit<8>  x=N;\n";
     EXPECT_EQ(format({{"N", "2"}}, pragma, "@pragma size 2 const bit < 8 > x = 2 ;"), pragma);
+    // The parser sees the @pragma line also when p4fmt has to guess that T is a type.
+    const std::string guessed = "@pragma size N\nconst T  x=N;\n";
+    EXPECT_EQ(format({{"N", "2"}}, guessed, "@pragma size 2 const T x = 2 ;"), guessed);
+}
+
+TEST_P(P4FmtPreprocessor, ComparisonsThatLookLikeTypeArguments) {
+    // This input parses on its own, so p4fmt must not take a or b for a type.
+    EXPECT_EQ(format({{"N", "1"}}, "const bool  x=a<b>>N;\n", "const bool x = a < b >> 1 ;"),
+              "const bool x = a < b >> N;\n");
+    EXPECT_EQ(format({{"N", "1"}}, "const bool  y=f(a<b, N>c);\n",
+                     "const bool y = f ( a < b , 1 > c ) ;"),
+              "const bool y = f(a<b, N>c);\n");
+    // Read on its own, this is two comparisons and not a call with a type argument.
+    EXPECT_EQ(
+        format({{"N", "1"}}, "const bool  z=a<b>(c==N);\n", "const bool z = a < b > ( c == 1 ) ;"),
+        "const bool z = a < b > (c==N);\n");
 }
 
 TEST_P(P4FmtPreprocessor, ReturnedUnchanged) {
@@ -205,6 +221,9 @@ TEST_P(P4FmtPreprocessor, ReturnedUnchanged) {
     // The preprocessor handles the #ifdef inside the arguments of STR.
     const std::string directive = "const string  s=STR(\n#ifdef FEATURE\na+b\n#endif\n);\n";
     EXPECT_EQ(format(macros, directive, "const string s = \"a+b\" ;"), directive);
+    // The parser reports the second a as a duplicate, so there is no program to format.
+    const std::string duplicate = "struct s_t {\n    bit<8>  a;\n    bit<8>  a;\n}\n";
+    EXPECT_EQ(format(macros, duplicate, "struct s_t { bit < 8 > a ; bit < 8 > a ; }"), duplicate);
 }
 
 INSTANTIATE_TEST_SUITE_P(Macros, P4FmtPreprocessor,

@@ -4,6 +4,7 @@
 #include <memory>
 #include <sstream>
 
+#include "backends/p4fmt/formatLexer.h"
 #include "backends/p4fmt/formatTokens.h"
 #include "backends/p4fmt/syntaxRecovery.h"
 #include "frontends/p4/toP4/toP4.h"
@@ -17,6 +18,26 @@
 namespace P4::P4Fmt {
 
 namespace {
+
+/// Parses the input as it is, and with the types that FormatLexer guesses only if that fails.
+const IR::P4Program *parse(const FormatTokens &source, const std::string &file,
+                           std::ostream &diagnostics) {
+    for (const bool guessTypes : {false, true}) {
+        // Each attempt counts its own errors.
+        AutoCompileContext context(std::make_unique<P4FmtContext>());
+        P4FmtContext::get().errorReporter().setOutputStream(&diagnostics);
+        const IR::P4Program *program = nullptr;
+        if (guessTypes) {
+            FormatLexer lexer(source);
+            program = P4ParserDriver::parseProgram(lexer, file);
+        } else {
+            std::istringstream stream(std::string{source.source});
+            program = P4ParserDriver::parse(stream, file);
+        }
+        if (program != nullptr && ::P4::errorCount() == 0) return program;
+    }
+    return nullptr;
+}
 
 // Keep speculative parser/printer diagnostics isolated. The caller reports a
 // fallback only after this context has been destroyed, so strict-mode errors
@@ -33,8 +54,7 @@ std::optional<std::string> tryFormat(const FormatTokens &source,
     AutoCompileContext context(std::make_unique<P4FmtContext>());
     P4FmtContext::get().errorReporter().setOutputStream(&diagnostics);
     try {
-        std::istringstream stream(std::string{source.source});
-        const auto *program = P4ParserDriver::parse(stream, inputFile.string());
+        const auto *program = parse(source, inputFile.string(), diagnostics);
         if (program == nullptr || ::P4::errorCount() > 0) {
             fallbackReason = "input could not be parsed as standalone P4";
             return std::nullopt;

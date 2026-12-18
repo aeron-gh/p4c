@@ -60,6 +60,10 @@ source without preprocessing, using the P4 compiler's parser. It applies the
 whitespace proposed by `P4::ToP4` to the original tokens where these rules
 permit. If it cannot satisfy the preservation requirements, it falls back.
 
+`p4fmt` does not read included files. If the input does not parse on its own,
+`p4fmt` recognizes a type that the input does not declare from the syntax around
+its name, as in `T x`, `T(...) x`, or `(T)x`.
+
 Formatting may change source line numbers and any names that `p4c` derives
 from them, including the names of synthesized actions.
 

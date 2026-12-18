@@ -2,6 +2,7 @@ set(FMT_SRCS
     p4fmt.cpp
     options.cpp
     main.cpp
+    formatLexer.cpp
     formatTokens.cpp
     syntaxRecovery.cpp
     preprocessor.cpp
@@ -11,6 +12,7 @@ set(REFCHECK_SRCS
     refcheck.cpp
     options.cpp
     p4fmt.cpp
+    formatLexer.cpp
     formatTokens.cpp
     syntaxRecovery.cpp
     preprocessor.cpp
@@ -59,6 +61,15 @@ set_tests_properties(p4fmt-issue6043-wide PROPERTIES
 set_tests_properties(p4fmt-issue6043-narrow PROPERTIES
   PASS_REGULAR_EXPRESSION "typedef bit<8> Word;" FAIL_REGULAR_EXPRESSION "bit<16>")
 
+# No type of this program is declared in it, because p4fmt does not read the include.
+set(P4FMT_TYPES_TEST ${CMAKE_CURRENT_SOURCE_DIR}/tests/type-names)
+add_test(NAME p4fmt-type-names
+  COMMAND checkfmt --fail-on-fallback --file ${P4FMT_TYPES_TEST}.p4
+          --reference-file ${P4FMT_TYPES_TEST}.ref)
+add_test(NAME p4fmt-type-names-second-pass
+  COMMAND checkfmt --fail-on-fallback --file ${P4FMT_TYPES_TEST}.ref
+          --reference-file ${P4FMT_TYPES_TEST}.ref)
+
 if (ENABLE_GTESTS)
     add_executable(p4fmt-source-tests tests/source_test.cpp formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
     target_link_libraries(p4fmt-source-tests PRIVATE GTest::gtest_main)
@@ -66,7 +77,7 @@ if (ENABLE_GTESTS)
 
     # Runs p4c's preprocessor command on the text before and after formatting.
     add_executable(p4fmt-preprocessor-tests tests/preprocessor_test.cpp p4fmt.cpp options.cpp
-                   formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
+                   formatLexer.cpp formatTokens.cpp syntaxRecovery.cpp preprocessor.cpp)
     target_link_libraries(p4fmt-preprocessor-tests PRIVATE ${P4C_LIBRARIES} ${P4C_LIB_DEPS}
                           GTest::gtest_main)
     add_test(NAME p4fmt-preprocessor COMMAND p4fmt-preprocessor-tests)
