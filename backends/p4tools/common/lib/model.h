@@ -7,12 +7,12 @@
 #ifndef BACKENDS_P4TOOLS_COMMON_LIB_MODEL_H_
 #define BACKENDS_P4TOOLS_COMMON_LIB_MODEL_H_
 
-#include <map>
 #include <utility>
 
 #include "ir/ir.h"
 #include "ir/solver.h"
 #include "ir/visitor.h"
+#include "lib/ordered_map.h"
 
 namespace P4::P4Tools {
 
@@ -48,8 +48,8 @@ class Model {
     };
 
  public:
-    // Maps an expression to its value in the model.
-    using ExpressionMap = std::map<const IR::Expression *, const IR::Literal *>;
+    // Maps an expression to its value in the model. Ordered, so that the tests are reproducible.
+    using ExpressionMap = ordered_map<const IR::Expression *, const IR::Literal *>;
 
     /// A model is initialized with a symbolic map. Usually, these are derived from the solver.
     explicit Model(SymbolicMapping symbolicMap) : symbolicMap(std::move(symbolicMap)) {}
