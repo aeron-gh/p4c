@@ -219,7 +219,7 @@ const ConcolicMethodImpls::ImplList Bmv2Concolic::BMV2_CONCOLIC_METHOD_IMPLS{
      }},
 
     {"*method_checksum_with_payload"_cs,
-     {"result"_cs, "algo"_cs, "data"_cs, "packetBuffer"_cs, "inputSize"_cs},
+     {"result"_cs, "algo"_cs, "data"_cs},
      [](cstring /*concolicMethodName*/, const IR::ConcolicVariable *var,
         const ExecutionState &state, const Model &finalModel,
         ConcolicVariableMap *resolvedConcolicVariables) {
@@ -243,14 +243,14 @@ const ConcolicMethodImpls::ImplList Bmv2Concolic::BMV2_CONCOLIC_METHOD_IMPLS{
          // This is the maximum value this checksum can have.
          auto maxHashInt = IR::getMaxBvVal(checksumVarType);
          // The payload is everything that was not parsed when the checksum was computed.
-         const auto *packetBuffer = args->at(3)->expression;
+         const auto *packetBuffer = var->associatedNodes.at(0)->checkedTo<IR::Expression>();
          if (packetBuffer->type->width_bits() > 0) {
              exprList.push_back(packetBuffer);
          }
          // A later parser may have read more of the input, e.g., after recirculation.
          const auto *inputPacket = state.getInputPacket();
          auto laterInputSize = inputPacket->type->width_bits() -
-                               args->at(4)->expression->checkedTo<IR::Constant>()->asInt();
+                               var->associatedNodes.at(1)->checkedTo<IR::Constant>()->asInt();
          if (laterInputSize > 0) {
              exprList.push_back(new IR::Slice(inputPacket, laterInputSize - 1, 0));
          }

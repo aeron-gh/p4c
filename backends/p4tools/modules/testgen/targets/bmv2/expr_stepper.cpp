@@ -1524,14 +1524,15 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
                  checksumArgs->push_back(new IR::Argument(checksumVar));
                  checksumArgs->push_back(new IR::Argument(algo));
                  checksumArgs->push_back(new IR::Argument(data));
-                 checksumArgs->push_back(new IR::Argument(packetBuffer));
-                 checksumArgs->push_back(new IR::Argument(IR::Constant::get(
-                     &PacketVars::PACKET_SIZE_VAR_TYPE, stepper.state.getInputPacketSize())));
+                 // The arguments are part of the variable name, so keep the buffer out of them.
+                 const IR::IndexedVector<IR::Node> payloadNodes(
+                     {packetBuffer, IR::Constant::get(&PacketVars::PACKET_SIZE_VAR_TYPE,
+                                                      stepper.state.getInputPacketSize())});
 
                  auto &nextState = stepper.state.clone();
-                 const auto *concolicVar =
-                     new IR::ConcolicVariable(checksumVarType, "*method_checksum_with_payload"_cs,
-                                              checksumArgs, externInfo.originalCall.clone_id, 0);
+                 const auto *concolicVar = new IR::ConcolicVariable(
+                     checksumVarType, "*method_checksum_with_payload"_cs, checksumArgs,
+                     externInfo.originalCall.clone_id, 0, payloadNodes);
                  nextState.set(checksumVar, concolicVar);
                  nextState.popBody();
                  stepper.result->emplace_back(updateCond, stepper.state, nextState);
@@ -1590,17 +1591,18 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
              checksumArgs->push_back(new IR::Argument(checksumValue));
              checksumArgs->push_back(new IR::Argument(algo));
              checksumArgs->push_back(new IR::Argument(data));
-             checksumArgs->push_back(new IR::Argument(packetBuffer));
-             checksumArgs->push_back(new IR::Argument(IR::Constant::get(
-                 &PacketVars::PACKET_SIZE_VAR_TYPE, stepper.state.getInputPacketSize())));
+             // The arguments are part of the variable name, so keep the buffer out of them.
+             const IR::IndexedVector<IR::Node> payloadNodes(
+                 {packetBuffer, IR::Constant::get(&PacketVars::PACKET_SIZE_VAR_TYPE,
+                                                  stepper.state.getInputPacketSize())});
 
              // The condition is true and the checksum matches.
              {
                  // Try to force the checksum expression to be equal to the result.
                  auto &nextState = stepper.state.clone();
-                 const auto *concolicVar =
-                     new IR::ConcolicVariable(checksumValueType, "*method_checksum_with_payload"_cs,
-                                              checksumArgs, externInfo.originalCall.clone_id, 0);
+                 const auto *concolicVar = new IR::ConcolicVariable(
+                     checksumValueType, "*method_checksum_with_payload"_cs, checksumArgs,
+                     externInfo.originalCall.clone_id, 0, payloadNodes);
                  // We use a guard to enforce that the match condition after the call is true.
                  auto *checksumMatchCond = new IR::Equ(concolicVar, checksumValue);
                  nextState.popBody();
@@ -1611,9 +1613,9 @@ const Bmv2V1ModelExprStepper::ExternMethodImpls<Bmv2V1ModelExprStepper>
              // The condition is true and the checksum does not match.
              {
                  auto &nextState = stepper.state.clone();
-                 auto *concolicVar =
-                     new IR::ConcolicVariable(checksumValueType, "*method_checksum_with_payload"_cs,
-                                              checksumArgs, externInfo.originalCall.clone_id, 0);
+                 auto *concolicVar = new IR::ConcolicVariable(
+                     checksumValueType, "*method_checksum_with_payload"_cs, checksumArgs,
+                     externInfo.originalCall.clone_id, 0, payloadNodes);
                  std::vector<Continuation::Command> replacements;
                  auto *checksumMatchCond = new IR::Neq(concolicVar, checksumValue);
 
